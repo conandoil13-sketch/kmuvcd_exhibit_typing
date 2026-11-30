@@ -428,9 +428,12 @@ function showPreview() {
 
 /* ---------- 출력 ---------- */
 function setPageSize() {
-  // 감열 프린터는 길이가 자유라서, 출력물 실제 길이에 맞춰 용지 크기를 지정해요
-  const hMm = Math.ceil(state.plan.lengthMm - 0.05);
+  // 감열 프린터는 길이가 자유라서, 출력 이미지 실제 길이에 맞춰 용지 크기를 지정해요.
+  // 용지를 세로(폭 < 길이)로 정해두면 크롬은 인쇄창에서 가로/세로 선택을 숨기고 세로로만 찍어요.
+  // 이미지보다 용지가 조금이라도 짧으면 빈 두 번째 페이지가 생기니, 픽셀 높이로 올림해요.
+  const hMm = Math.ceil(state.canvas.height / CONFIG.dotsPerMm);
   $("#page-size").textContent = `@page { size: ${CONFIG.paperWidthMm}mm ${hMm}mm; margin: 0; }`;
+  document.documentElement.style.setProperty("--page-h", hMm + "mm");
   return hMm;
 }
 

@@ -232,9 +232,11 @@ body[data-step="slot-c"] .paper { visibility: hidden; }
 #print-img { display: block; width: var(--paper-width); height: auto; }
 
 @media print {
-  body { background: #fff; overflow: visible; }
+  /* 항상 한 페이지: 화면 요소는 모두 빼고, 출력 이미지만 용지 크기(@page) 안에 넣어요 */
+  html, body { height: auto !important; margin: 0; padding: 0; background: #fff; overflow: visible; }
   .screen, #devbar { display: none !important; }
-  #print-root { display: block; }
+  #print-root { display: block; height: var(--page-h, auto); overflow: hidden; break-after: avoid; }
+  #print-img { break-inside: avoid; }
 }
 
 /* ============ 좁은 화면 ============ */
