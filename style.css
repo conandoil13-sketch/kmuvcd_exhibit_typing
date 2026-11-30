@@ -1,0 +1,315 @@
+@font-face {
+  font-family: "Geodeup2";
+  src: url("assets/fonts/Geodeup2-Regular%20(1).otf") format("opentype");
+  font-display: block;
+}
+
+:root {
+  --bg: #dfe2e5;         /* 차가운 회색 전시 벽 */
+  --ink: #000;
+  --muted: #5b6168;
+  --paper: #fff;         /* 감열지 */
+  --body: #25282d;       /* 프린터 몸체 */
+  --stripe: #e0336a;     /* 감열지 롤 끝에 나오는 분홍 줄 */
+  --line: #c4c8cd;
+
+  --paper-w: clamp(360px, 30vw, 480px); /* 화면 속 영수증 폭 (실제 80mm를 키워서 보여줘요) */
+  --paper-width: 80mm;   /* 실제 인쇄 폭. app.js CONFIG.paperWidthMm 로 덮어써요 */
+
+  --ui: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+.geo { font-family: "Geodeup2", var(--ui); }
+
+/* ============ 화면 배치 ============ */
+.screen {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(420px, 1fr);
+}
+
+/* ============ 왼쪽 안내 패널 ============ */
+.panel {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 48px clamp(32px, 6vw, 96px);
+  gap: 40px;
+}
+
+.progress {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; gap: 8px;
+  font-size: 14px; color: var(--muted);
+  transition: opacity .4s var(--ease);
+}
+.progress li { display: flex; align-items: center; gap: 8px; }
+.progress li + li::before { content: ""; width: 24px; height: 1px; background: var(--line); }
+.progress li.now { color: var(--ink); font-weight: 700; }
+.progress li.past { color: var(--ink); }
+body[data-step="intro"] .progress,
+body[data-step="slot-a"] .progress { opacity: 0; }
+
+.copies { display: grid; }
+.copy {
+  grid-area: 1 / 1;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+  max-width: 30rem;
+  opacity: 0; visibility: hidden;
+  transform: translateY(14px);
+  transition: opacity .35s var(--ease), transform .45s var(--ease), visibility 0s .45s;
+}
+.copy.active {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .45s var(--ease) .2s, transform .6s var(--ease) .2s, visibility 0s;
+}
+
+.copy h1, .copy h2 {
+  margin: 0; font-weight: 800; letter-spacing: -.035em; line-height: 1.18;
+}
+.copy h1 { font-size: clamp(36px, 4.4vw, 60px); }
+.copy h2 { font-size: clamp(30px, 3.4vw, 46px); }
+.copy p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--muted); }
+.copy .hint { font-size: 14px; }
+
+.actions { display: flex; gap: 12px; margin-top: 16px; }
+
+.counter { font-variant-numeric: tabular-nums; }
+.counter b { color: var(--ink); font-size: 1.3em; }
+.counter.full b { color: var(--stripe); }
+.notice { min-height: 1.6em; color: var(--stripe) !important; font-size: 15px !important; }
+
+kbd {
+  font: inherit; font-size: 12px; padding: 1px 6px;
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: #fff; color: var(--ink);
+}
+
+/* 추가 경험 자리: 아직 비어 있다는 게 보이게 점선 */
+.copy.slot {
+  border: 2px dashed var(--line); border-radius: 12px; padding: 28px 32px;
+}
+
+/* ============ 버튼: 키보드 키처럼 눌려요 ============ */
+.btn {
+  font: inherit; font-size: 17px; font-weight: 700;
+  padding: 14px 24px; min-width: 132px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink); border-bottom-width: 4px;
+  background: #fff; color: var(--ink);
+  cursor: pointer;
+  transition: transform .08s, border-bottom-width .08s;
+}
+.btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 1.5px; }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn:disabled { opacity: .25; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid var(--stripe); outline-offset: 3px; }
+
+/* ============ 오른쪽: 프린터와 영수증 ============ */
+.stage {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  padding-top: 12vh;
+}
+
+.printer {
+  position: relative; z-index: 2;
+  width: calc(var(--paper-w) + 72px); height: 44px;
+  background: var(--body);
+  border-radius: 10px 10px 4px 4px;
+  box-shadow: 0 2px 0 #000, 0 14px 30px rgba(20, 24, 30, .25);
+}
+.slit {
+  position: absolute; left: 28px; right: 28px; bottom: 10px; height: 6px;
+  background: #000; border-radius: 3px;
+}
+
+/* 종이는 프린터 슬릿 아래에서만 보여요 (위쪽만 잘라요) */
+.feed {
+  position: relative; z-index: 1;
+  margin-top: -14px;
+  width: var(--paper-w);
+  clip-path: inset(0 -60px -200vh -60px);
+  filter: drop-shadow(0 12px 18px rgba(20, 24, 30, .18));
+}
+
+.paper {
+  --tooth: 8px;
+  width: 100%;
+  background: var(--paper);
+  padding: 34px 28px calc(28px + var(--tooth));
+  font-size: 12px; line-height: 1.45;
+  /* 아래쪽 톱니 모양 절단면 */
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+          mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  transition: transform .9s var(--ease), opacity .5s;
+  animation: feed-in 1.1s var(--ease) both;
+}
+@keyframes feed-in {
+  from { transform: translateY(-100%); }
+  to   { transform: none; }
+}
+
+/* 글자 수가 거의 찼을 때: 롤이 끝나갈 때처럼 분홍 줄이 생겨요 */
+.paper.ending {
+  background:
+    linear-gradient(90deg, var(--stripe) 0 6px, transparent 6px calc(100% - 6px), var(--stripe) calc(100% - 6px)) ,
+    var(--paper);
+}
+
+/* 확인 단계부터: 종이가 실제 출력물(옆으로 누운 한 줄)을 같은 비율로 줄인 모양이 돼요.
+   종이 폭은 app.js 가 영수증 길이에 맞춰 .feed 에 정해요 */
+.p-strip { display: none; overflow: hidden; }
+.paper.strip-mode { padding: 0 0 var(--tooth); }
+.paper.strip-mode .p-body { display: none; }
+.paper.strip-mode .p-strip { display: block; animation: strip-in .5s var(--ease); }
+@keyframes strip-in { from { opacity: 0; } }
+.feed { transition: width .6s var(--ease); }
+
+/* 본문: 시작 화면에선 데모 글자, 쓰기 단계부터는 입력칸 */
+.p-body { position: relative; min-height: 52px; }
+.demo, #input {
+  font-size: calc(var(--paper-w) * .09); line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all;
+}
+.demo { min-height: 51px; }
+.demo::after {
+  content: ""; display: inline-block; width: 3px; height: .9em; margin-left: 4px;
+  background: var(--ink); vertical-align: -.1em;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+#input {
+  display: none;
+  width: 100%; padding: 0; margin: 0; border: 0; outline: none; resize: none; overflow: hidden;
+  background: transparent; color: var(--ink); caret-color: var(--stripe);
+}
+.placeholder {
+  display: none; position: absolute; left: 0; top: 10px; pointer-events: none;
+  color: #b7bbc0; font-size: 18px;
+}
+
+body:not([data-step="intro"]):not([data-step="slot-a"]) .demo { display: none; }
+body:not([data-step="intro"]):not([data-step="slot-a"]) #input { display: block; }
+body[data-step="type"] .p-body.empty .placeholder { display: block; }
+
+/* 출력 중: 종이가 프린터 안으로 들어갔다가 글자 길이만큼 뚝뚝 끊기며 나와요 (app.js 의 feedOut) */
+/* 출력 끝: 종이가 찢겨 떨어져요 */
+body .paper.torn { animation: tear .9s cubic-bezier(.5, 0, .9, .4) forwards; }
+@keyframes tear {
+  from { transform: none; }
+  to   { transform: translateY(110vh) rotate(5deg); opacity: 0; }
+}
+body[data-step="done"] .paper,
+body[data-step="slot-c"] .paper { visibility: hidden; }
+
+/* ============ 개발 바 ============ */
+#devbar {
+  position: fixed; left: 12px; bottom: 12px; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 8px; background: rgba(0, 0, 0, .82); border-radius: 10px; font-size: 12px; max-width: calc(100vw - 24px);
+}
+#devbar button { font: inherit; padding: 4px 8px; border-radius: 6px; border: 0; cursor: pointer; background: #333; color: #eee; }
+#devbar button.on { background: #fff; color: #000; }
+#devbar button.off { text-decoration: line-through; opacity: .6; }
+#devbar span { color: #aaa; align-self: center; padding: 0 4px; }
+
+/* ============ 실제 인쇄용 영수증 ============ */
+#print-root { display: none; }
+
+/* 인쇄용 이미지: 용지 폭에 꽉 맞춰요 (길이는 @page 높이와 같아요) */
+#print-img { display: block; width: var(--paper-width); height: auto; }
+
+@media print {
+  body { background: #fff; overflow: visible; }
+  .screen, #devbar { display: none !important; }
+  #print-root { display: block; }
+}
+
+/* ============ 좁은 화면 ============ */
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  :root { --paper-w: min(340px, calc(100vw - 32px)); }
+  .screen { grid-template-columns: 1fr; height: auto; min-height: 100%; }
+  .panel { padding: 32px 16px 8px; gap: 24px; }
+  .stage { padding: 16px 0 48px; }
+  .printer { width: calc(var(--paper-w) + 32px); }
+  .demo, #input { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ============ 서체가 바뀌는 걸 보여주는 부분 ============ */
+
+/* 프린터 위: 친 글자를 보통 한글로 */
+.typed {
+  width: calc(var(--paper-w) + 72px);
+  margin-bottom: 14px;
+  transition: opacity .4s var(--ease);
+}
+.typed-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.typed-line {
+  display: flex; justify-content: flex-end; align-items: center;
+  height: 56px; padding: 0 16px;
+  background: #fff; border-radius: 8px;
+  border: 1.5px solid var(--line);
+  font-size: 26px; font-weight: 600; letter-spacing: -.01em;
+  white-space: pre; overflow: hidden;
+}
+.typed-line .caret {
+  flex: none; width: 2px; height: 1.1em; margin-left: 2px; background: var(--ink);
+  animation: blink 1s steps(1) infinite;
+}
+body[data-step="type"] .typed-line { border-color: var(--ink); }
+body:not([data-step="intro"]):not([data-step="slot-a"]):not([data-step="type"]) .typed { opacity: 0; }
+
+/* 왼쪽 아래: 마지막 글자 한 개를 보통 글자 → 서체로 */
+.pair {
+  margin: 0; display: flex; align-items: center; gap: 20px;
+  transition: opacity .4s var(--ease);
+}
+.pair-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pair-cell figcaption { font-size: 13px; color: var(--muted); }
+.pair-plain, .pair-geo {
+  display: grid; place-items: center;
+  width: 112px; height: 112px; font-size: 64px; line-height: 1;
+}
+.pair-plain { font-weight: 600; border: 1.5px solid var(--line); border-radius: 8px; }
+.pair-geo { background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(20, 24, 30, .12); }
+.pair-arrow { font-size: 28px; color: var(--muted); margin-bottom: 26px; }
+.pair.bump .pair-geo { animation: stamp .35s var(--ease); }
+@keyframes stamp { from { transform: scale(.82); } to { transform: none; } }
+body:not([data-step="intro"]):not([data-step="slot-a"]):not([data-step="type"]) .pair { opacity: 0; }
+
+@media (max-width: 860px) {
+  .typed { width: calc(var(--paper-w) + 32px); }
+  .typed-line { font-size: 20px; height: 48px; }
+  .pair-plain, .pair-geo { width: 84px; height: 84px; font-size: 48px; }
+}
+
+/* 개발 바는 ?dev 일 때만 (display:flex 가 hidden 속성을 덮어쓰지 않게) */
+#devbar[hidden] { display: none; }
+
+/* 미리보기 종이가 화면보다 길면 오른쪽 영역만 아래로 스크롤돼요 */
+.stage { min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 48px; }
+.stage > * { flex-shrink: 0; }
+
+/* 쓰는 동안 영수증 길이 안내 (최대 길이를 넘으면 강조) */
+.copy .fit-live { font-size: 15px; min-height: 1.6em; font-variant-numeric: tabular-nums; }
+.copy .fit-live.shrink { color: var(--ink); font-weight: 700; }
+
+/* 미리보기 이미지 (app.js 가 폭을 정해요) */
+.p-strip canvas { display: block; height: auto; }

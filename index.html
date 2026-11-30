@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geodeup Typing Receipt</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- 영수증 용지 크기(@page)는 출력 직전에 app.js가 영수증 높이를 재서 여기에 넣어요 -->
+  <style id="page-size"></style>
+</head>
+<body data-step="intro">
+
+  <div class="screen">
+
+    <!-- 왼쪽: 단계별 안내 문구 (단계가 바뀌면 서로 겹치며 바뀌어요) -->
+    <aside class="panel">
+      <ol class="progress" aria-label="진행 단계">
+        <li data-for="type">쓰기</li>
+        <li data-for="preview">확인</li>
+        <li data-for="printing done">출력</li>
+      </ol>
+
+      <div class="copies">
+
+        <section class="copy" data-copy="intro">
+          <h1>글자를 치면<br>영수증으로 나와요</h1>
+          <p>키보드로 한글을 입력하면 이 전시의 서체로 바뀌어 영수증에 찍혀요.</p>
+          <div class="actions">
+            <button class="btn primary" data-action="next">시작하기</button>
+          </div>
+          <p class="hint">아무 키나 눌러도 시작돼요</p>
+        </section>
+
+        <!-- ▢ 추가 UX 자리 A : 타이핑 전 -->
+        <section class="copy slot" data-copy="slot-a">
+          <h2>추가 경험 자리 A</h2>
+          <p>타이핑 전에 들어갈 경험이에요. 예: 주제나 질문 고르기, 사용법 안내</p>
+          <div class="actions">
+            <button class="btn" data-action="back">이전</button>
+            <button class="btn primary" data-action="next">다음</button>
+          </div>
+        </section>
+
+        <section class="copy" data-copy="type">
+          <h2>남기고 싶은 말을<br>쳐 보세요</h2>
+          <p>한글, 숫자, 쉼표, 마침표를 쓸 수 있어요. 쓴 글은 한 줄로 이어져 찍혀요.</p>
+          <p class="counter"><b id="count">0</b> / <span id="max">0</span>자</p>
+          <p class="fit-live" id="fit-live" aria-live="polite"></p>
+          <p id="notice" class="notice" role="status"></p>
+          <div class="actions">
+            <button class="btn" data-action="restart">처음으로</button>
+            <button class="btn primary" data-action="next" id="to-preview" disabled>다 썼어요</button>
+          </div>
+          <p class="hint"><kbd>Enter</kbd> 를 눌러도 넘어가요</p>
+        </section>
+
+        <!-- ▢ 추가 UX 자리 B : 출력 전 -->
+        <section class="copy slot" data-copy="slot-b">
+          <h2>추가 경험 자리 B</h2>
+          <p>출력 전에 들어갈 경험이에요. 예: 영수증 꾸미기, 이름 넣기</p>
+          <div class="actions">
+            <button class="btn" data-action="back">이전</button>
+            <button class="btn primary" data-action="next">다음</button>
+          </div>
+        </section>
+
+        <section class="copy" data-copy="preview">
+          <h2>이대로<br>출력할까요?</h2>
+          <p>입력한 글자가 옆으로 누운 채 한 줄로 길게 찍혀요. <span id="fit-note"></span></p>
+          <div class="actions">
+            <button class="btn" data-action="back">고쳐 쓰기</button>
+            <button class="btn primary" data-action="print">출력하기</button>
+          </div>
+        </section>
+
+        <section class="copy" data-copy="printing">
+          <h2>출력하고 있어요</h2>
+          <p>영수증이 다 나올 때까지 잠시만 기다려 주세요.</p>
+        </section>
+
+        <!-- ▢ 추가 UX 자리 C : 출력 후 -->
+        <section class="copy slot" data-copy="slot-c">
+          <h2>추가 경험 자리 C</h2>
+          <p>출력 후에 들어갈 경험이에요. 예: 짧은 설문, 아카이브 저장 안내</p>
+          <div class="actions">
+            <button class="btn primary" data-action="next">다음</button>
+          </div>
+        </section>
+
+        <section class="copy" data-copy="done">
+          <h2>영수증을<br>가져가세요</h2>
+          <p><span id="done-count">0</span>초 뒤에 처음 화면으로 돌아가요.</p>
+          <div class="actions">
+            <button class="btn" data-action="restart">처음으로</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 마지막으로 친 글자 하나를 보통 글자와 서체로 나란히 보여줘요 (시작·쓰기 단계) -->
+      <figure class="pair" aria-hidden="true">
+        <span class="pair-cell"><span class="pair-plain" id="pair-plain">가</span><figcaption>입력</figcaption></span>
+        <span class="pair-arrow">→</span>
+        <span class="pair-cell"><span class="pair-geo geo" id="pair-geo">가</span><figcaption>영수증</figcaption></span>
+      </figure>
+    </aside>
+
+    <!-- 오른쪽: 프린터 입구와, 여기서 나오는 영수증 한 장. 모든 단계가 이 종이 위에서 이어져요 -->
+    <div class="stage">
+      <!-- 친 글자(보통 한글)가 위에 보이고, 프린터를 지나 아래 종이에 서체로 찍혀요 -->
+      <div class="typed" aria-hidden="true">
+        <span class="typed-label">입력한 글자</span>
+        <div class="typed-line"><span id="typed-text"></span><i class="caret"></i></div>
+      </div>
+      <div class="printer" aria-hidden="true"><div class="slit"></div></div>
+      <div class="feed">
+        <article class="paper" id="paper">
+          <div class="p-body">
+            <div class="demo geo" id="demo" aria-hidden="true"></div>
+            <textarea id="input" class="geo" rows="1" spellcheck="false" autocomplete="off"
+                      aria-label="영수증에 찍을 글"></textarea>
+            <span class="placeholder" id="placeholder">여기에 찍혀요</span>
+          </div>
+          <!-- 확인 단계부터: 실제 출력물(옆으로 누운 한 줄)을 같은 비율로 줄여서 보여줘요 -->
+          <div class="p-strip" id="p-strip"></div>
+        </article>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 실제로 프린터로 나가는 영수증 이미지: 옆으로 누운 글 + 위빙 후가공을 app.js 가 그려 넣어요.
+       화면에서는 숨기고 인쇄할 때만 보여요 -->
+  <div id="print-root" aria-hidden="true">
+    <img id="print-img" alt="">
+  </div>
+
+  <!-- 흐름 점검용 개발 바: 주소 뒤에 ?dev 를 붙이면 보여요 -->
+  <nav id="devbar" hidden></nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
