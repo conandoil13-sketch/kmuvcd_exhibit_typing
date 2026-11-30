@@ -486,6 +486,15 @@ const CONFIG = {
     overlapRandomPct: 15,    // 여기에 0 ~ 이 값 사이 난수를 더해요. 영수증 한 장마다 새로 뽑아요
     blend: "union",          // "union": 겹친 곳도 검정 / "xor": 겹친 곳은 하얗게 비우기
     pairGapEm: 0.3,          // 두 줄일 때 반전 쌍끼리 사이 간격 (글자 크기 배수)
+
+    // 한 줄(실) 안에서 글자를 따라가며 생기는 변주
+    vary: {
+      enabled: true,
+      overlapSwingPct: 8,    // 겹침이 장 기본값에서 ± 이만큼 출렁여요 (글자 크기의 %)
+      smooth: 0.7,           // 0 = 글자마다 제각각 튐, 1에 가까울수록 부드러운 물결
+      maxOverlapPct: 35,     // 아무리 출렁여도 이보다 많이 겹치진 않아요 (0 아래로는 안 내려가요)
+      sideSwitchChance: 0.18, // 글자를 지날 때마다 맞대는 방향이 바뀔 확률 (바뀌면 그 방향이 이어져요)
+    },
   },
   endingAt: 0.85,            // 이 비율을 넘으면 종이에 분홍 줄 (롤 끝 표시)
   previewMinWidthPx: 110,    // 미리보기 종이가 이보다 가늘어지면 대신 화면 아래로 길게 늘어져요
@@ -763,7 +772,8 @@ function planStrip(text) {
   return best;
 }
 
-// 영수증 한 장마다 새로 뽑아요: 겹침 = 기본값 + 0 ~ 랜덤 범위, 맞대는 방향 = 설정값 또는 랜덤
+// 영수증 한 장마다 새로 뽑아요: 겹침 = 기본값 + 0 ~ 랜덤 범위, 맞대는 방향 = 설정값 또는 랜덤,
+// 그리고 한 줄 안 변주에 쓸 난수 시드. 시드가 같으면 미리보기와 출력이 똑같이 그려져요.
 const pickSide = () => {
   const w = CONFIG.weave;
   if (w.side !== "random") return w.side;
@@ -772,7 +782,38 @@ const pickSide = () => {
 function rollWeave() {
   const w = CONFIG.weave;
   const pct = w.overlapBasePct + Math.random() * w.overlapRandomPct;
-  return { overlap: pct / 100, side: pickSide(), blend: w.blend };
+  return { overlap: pct / 100, side: pickSide(), blend: w.blend, seed: (Math.random() * 2 ** 32) >>> 0 };
+}
+
+// 시드로 항상 같은 순서의 난수를 내는 작은 난수 생성기 (mulberry32)
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 한 줄의 글자마다 겹침(0~1, 글자 크기 대비)과 맞대는 방향을 정해요.
+//  - 겹침: 장 기본값 중심으로 부드럽게 출렁이는 물결 (앞 글자 값을 이어받아요)
+//  - 방향: 장 기본 방향에서 시작해, 글자마다 일정 확률로 바뀌고 바뀐 방향이 이어져요
+function varyLine(count, weave, rand) {
+  const v = CONFIG.weave.vary;
+  const out = [];
+  let wave = 0;
+  let side = weave.side;
+  const keep = Math.sqrt(1 - v.smooth * v.smooth);  // 물결 크기가 smooth 와 상관없이 비슷하게
+  for (let i = 0; i < count; i++) {
+    if (!v.enabled) { out.push({ overlap: weave.overlap, side: weave.side }); continue; }
+    wave = v.smooth * wave + keep * (rand() * 2 - 1);
+    const pct = weave.overlap * 100 + wave * v.overlapSwingPct;
+    if (i > 0 && rand() < v.sideSwitchChance) side = side === "top" ? "bottom" : "top";
+    out.push({ overlap: Math.min(Math.max(pct, 0), v.maxOverlapPct) / 100, side });
+  }
+  return out;
 }
 
 // 출력 이미지를 그려요. 결과는 용지 방향(세로로 긴) 캔버스이고, 1mm = dotsPerMm 픽셀이에요.
@@ -783,8 +824,7 @@ function renderStrip(plan, weave) {
   const paperW = Math.round(CONFIG.paperWidthMm * k);
   const lenPx = Math.round(plan.lengthMm * k);
   const w = CONFIG.weave.enabled ? weave : null;
-  const o = w ? w.overlap * f : 0;                // 원본과 반전본이 겹치는 폭 (px)
-  const bandH = w ? 2 * f - o : f;
+  const bandH = w ? 2 * f : f;                    // 겹침 0 기준 한 줄 폭 (글자 크기 계산과 같은 기준)
   const gap = pairGapEm() * f;
   const used = plan.lines.length * bandH + (plan.lines.length - 1) * gap;
   const ASC = 0.4;                                // 폰트 윗선 = 기준선 위 0.4em (ascender 800 / 2000)
@@ -799,19 +839,28 @@ function renderStrip(plan, weave) {
   c.fillStyle = "#000";
   if (w && w.blend === "xor") c.globalCompositeOperation = "xor";   // 겹친 곳은 비워요
 
+  const rand = seededRandom(w ? w.seed : 1);
   let y = (paperW - used) / 2;                    // 용지 폭 가운데 정렬
   for (const line of plan.lines) {
     if (!w) { c.fillText(line, pad, y + ASC * f); y += bandH + gap; continue; }
-    // 원본과 반전본이 o 만큼 겹치도록 하는 반전 축
-    const axis = y + f - o / 2;
-    // bottom: 원본이 위, 반전본이 아래 (받침 쪽끼리 맞닿음) / top: 반전본이 위 (초성 쪽끼리 맞닿음)
-    const top = w.side === "bottom" ? y : y + f - o;
-    c.fillText(line, pad, top + ASC * f);
-    c.save();
-    c.translate(0, 2 * axis);
-    c.scale(1, -1);                               // 위아래 반전 (롤지 기준으로는 좌우반전)
-    c.fillText(line, pad, top + ASC * f);
-    c.restore();
+
+    // 실의 가운데 축. 원본과 반전본이 이 축을 기준으로 함께 모였다 벌어졌다 해요
+    const axis = y + f;
+    const chars = [...line];
+    const looks = varyLine(chars.length, w, rand);
+    let x = pad;
+    chars.forEach((ch, i) => {
+      const o = looks[i].overlap * f;
+      // bottom: 원본이 위, 반전본이 아래 (받침 쪽끼리 맞닿음) / top: 원본이 아래 (초성 쪽끼리 맞닿음)
+      const top = looks[i].side === "bottom" ? axis - f + o / 2 : axis - o / 2;
+      c.fillText(ch, x, top + ASC * f);
+      c.save();
+      c.translate(0, 2 * axis);
+      c.scale(1, -1);                             // 축 기준 위아래 반전 (롤지 기준으로는 좌우반전)
+      c.fillText(ch, x, top + ASC * f);
+      c.restore();
+      x += c.measureText(ch).width;
+    });
     y += bandH + gap;
   }
 
@@ -971,6 +1020,7 @@ function renderDevbar() {
     `<button data-weave="enabled">${w.enabled ? "켜짐" : "꺼짐"}</button>` +
     `<button data-weave="side">맞대기: ${SIDE_LABEL[w.side]}${w.side === "random" && state.weave ? ` (이번 장 ${SIDE_LABEL[state.weave.side]})` : ""}</button>` +
     `<button data-weave="blend">겹친 곳: ${w.blend === "xor" ? "비우기" : "검정"}</button>` +
+    `<button data-weave="vary">한 줄 변주: ${w.vary.enabled ? "켜짐" : "꺼짐"}</button>` +
     `<button data-weave="roll">겹침 다시 뽑기 (지금 ${pct}%)</button>`;
 }
 $("#devbar").addEventListener("click", (e) => {
@@ -989,6 +1039,7 @@ $("#devbar").addEventListener("click", (e) => {
   if (k === "enabled") w.enabled = !w.enabled;
   if (k === "side") w.side = { random: "top", top: "bottom", bottom: "random" }[w.side];   // 랜덤 → 위 → 아래 → 랜덤
   if (k === "blend") w.blend = w.blend === "xor" ? "union" : "xor";
+  if (k === "vary") w.vary.enabled = !w.vary.enabled;
   if (state.weave) { state.weave.side = pickSide(); state.weave.blend = w.blend; }
   if (k === "roll" || !state.weave) state.weave = rollWeave();
   if (current().id === "preview" && state.plan) {
