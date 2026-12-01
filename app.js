@@ -10,8 +10,8 @@ const params = new URLSearchParams(location.search);
 
 const CONFIG = {
   paperWidthMm: 80,          // 실제 영수증 용지 폭. 58mm 프린터면 58로
-  printWidthMm: 64,          // 용지 폭 중 글자를 찍는 폭 (양옆 여백을 뺀 값)
-  dotsPerMm: 8,              // 출력 이미지 해상도. 영수증 프린터 보통 203dpi = 8점/mm
+  printWidthMm: 64,          // 용지 폭 중 글자를 찍는 폭 (양옆 여백을 뺀 값). B300II 인쇄 가능 폭은 72mm
+  dotsPerMm: 180 / 25.4,     // 출력 이미지 해상도. 빅솔론 SRP-B300II = 180dpi(약 7점/mm), 헤드 512점·인쇄폭 72mm
   stripPadMm: 10,            // 출력물 앞뒤 빈 여백
   maxLengthMm: 250,          // 한 사람이 가져가는 영수증 최대 길이. 넘으면 글자를 줄여서 이 길이에 맞춰요
   maxLines: 2,               // 글자가 작아지면 최대 몇 줄까지 나눠 찍을지
