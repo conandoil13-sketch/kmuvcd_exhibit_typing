@@ -8,7 +8,7 @@
 
 // enabled:false 인 단계는 건너뛰어요. 새 단계를 만들 땐 index.html 에 <section class="copy" data-copy="새id"> 를 하나 추가하면 돼요.
 const FLOW = [
-  { id: "intro",    onEnter: enterIntro },
+  { id: "intro",    onEnter: enterIntro, onLeave: () => Drift.stop() },
   { id: "slot-a",   enabled: false },
   { id: "type",     onEnter: enterType, onLeave: leaveType },
   { id: "slot-b",   enabled: false },
@@ -84,10 +84,9 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { restart(); return; }   // 운영자용 초기화
   const id = current().id;
   const plainKey = !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== "Tab";
-  if (id === "intro" && plainKey) {
-    // 시작 화면에서 친 첫 키는 그대로 첫 올이 돼요 (입력칸에 이미 커서가 있어요)
-    if (e.key === "Enter" || e.key === "Backspace" || e.key.startsWith("Arrow")) e.preventDefault();
-    step(1);
+  if (id === "intro") {
+    // 대기 화면은 시작 버튼으로만 넘어가요 (버튼에 커서가 있어 Enter·Space로도 눌려요)
+    if (document.activeElement !== $("#start")) $("#start").focus();
   } else if (id === "type" && e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault();
     if (state.text.trim()) step(1);
@@ -104,8 +103,9 @@ document.addEventListener("keydown", (e) => {
 /* ---------- 시작 ---------- */
 function enterIntro() {
   Loom.typing = false;
-  Loom.listening = true;
-  Loom.focus();
+  Loom.listening = false;
+  Drift.start();                                  // 앞사람들의 띠가 떠다녀요
+  setTimeout(() => $("#start").focus({ preventScroll: true }), 0);
 }
 
 /* ---------- 쓰기 ---------- */
@@ -121,7 +121,7 @@ function leaveType() { Loom.typing = false; }
 
 // 쓰기 단계에선 어디를 눌러도 입력칸으로 커서가 돌아와요 (키오스크용)
 document.addEventListener("pointerdown", (e) => {
-  if (!e.target.closest("button, #devbar")) { e.preventDefault(); if (Loom.typing || Loom.listening) Loom.focus(); }
+  if (!e.target.closest("button, #devbar")) { e.preventDefault(); if (Loom.typing || Loom.listening) Loom.focus(); else if (current().id === "intro") $("#start").focus(); }
 });
 
 function showNotice(msg) {
@@ -294,6 +294,20 @@ function stitchButtons() {
     const rect = (cls) => { const r = document.createElementNS(NS, "rect"); r.setAttribute("class", cls); return r; };
     svg.append(rect("hole"), g);
     g.append(rect("shade"), rect("thread"), rect("sheen"));
+    // 시작 버튼: 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와요 (줄마다 북이 지나가는 방향이 바뀌어요)
+    if (b.classList.contains("idle-start")) {
+      const weft = document.createElement("span");
+      weft.className = "weft";
+      weft.setAttribute("aria-hidden", "true");
+      const ROWS = 7;
+      for (let k = 0; k < ROWS; k++) {
+        const i = document.createElement("i");
+        i.style.setProperty("--k", k);
+        weft.append(i);
+      }
+      weft.style.setProperty("--rows", ROWS);
+      b.prepend(weft);
+    }
     b.append(svg);
   }
 }

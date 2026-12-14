@@ -444,6 +444,7 @@ const Loom = (() => {
   };
   api.reset = () => { shuttle.classList.remove("away"); shuttle.style.visibility = ""; glideHome(); };
   api.savedCount = () => loadCols().length;
+  api.savedCols = loadCols;                       // 대기 화면에서 떠다닐 띠를 고를 때 써요
 
   /* ---------- 북 그래픽: assets/shuttle.svg 가 있으면 막대 대신 그 그림 ---------- */
   { const probe = new Image(); probe.onload = () => shuttle.classList.add("img"); probe.src = "assets/shuttle.svg"; }
