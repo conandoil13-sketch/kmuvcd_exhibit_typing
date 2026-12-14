@@ -7,7 +7,7 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
-let html = read("index.html");
+let html = read("v1.html");
 let css = read("style.css");
 const scripts = ["print.js", "loom.js", "app.js"];
 
@@ -22,7 +22,7 @@ html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>\n
 html = scripts.reduce((h, f) => h.replace(`<script src="${f}"></script>`, () => `<script>\n${read(f)}\n</script>`), html);
 
 if (html.includes('href="style.css"') || /<script src=/.test(html)) {
-  throw new Error("CSS나 JS를 넣지 못했어요. index.html 의 태그 모양이 바뀌었는지 확인하세요");
+  throw new Error("CSS나 JS를 넣지 못했어요. v1.html 의 태그 모양이 바뀌었는지 확인하세요");
 }
 
 const out = path.join(root, "dist", "typing-test.html");
