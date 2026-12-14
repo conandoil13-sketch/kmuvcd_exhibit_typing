@@ -210,7 +210,7 @@ kbd { font: 600 12px/1 var(--ui); padding: 3px 6px; border: 1px solid var(--warp
    - 둘레 안쪽으로 홈질(러닝 스티치)이 한 바퀴 돌아요. 땀마다 바늘구멍 두 개, 실 그림자, 실 윤기가 있어요.
      (땀은 app.js 의 stitchButtons() 가 버튼마다 넣는 작은 SVG예요)
    - 못 누르는 버튼: 바늘구멍만 뚫려 있고 실은 아직 안 박혀 있어요. 누를 수 있게 되면 왼쪽부터 한 땀씩 박혀요.
-   - 올리면 면은 그대로 두고 실 색만 바뀌고, 누르면 모듈 반 칸 아래로 내려앉아요 */
+   - 올리면 씨실이 아래부터 짜여 면이 차고(아래 .weft), 누르면 모듈 반 칸 아래로 내려앉아요 */
 .actions { display: flex; gap: calc(var(--m) * .5); flex-wrap: wrap; }
 .btn {
   --n: 5px;                 /* 깎는 모서리 = 모듈 한 칸 */
@@ -233,18 +233,10 @@ kbd { font: 600 12px/1 var(--ui); padding: 3px 6px; border: 1px solid var(--warp
     0 var(--n), var(--n) var(--n));
   transition: transform 80ms steps(1);
 }
-/* 올리면 면은 그대로, 실(테두리·땀·글자)만 한 톤 밝은 파랑으로 */
-.btn:hover:not(:disabled) { border-color: var(--chip-blue); color: var(--chip-blue); --thread: var(--chip-blue); }
 .btn:active:not(:disabled) { transform: translateY(calc(var(--n) / 2)); }
 
-.btn.primary {
-  color: var(--ground);
-  --thread: var(--chip-sky);
-  --hole: color-mix(in srgb, #000 50%, transparent);
-  --shade: color-mix(in srgb, #000 40%, transparent);
-  background: var(--ink);
-}
-.btn.primary:hover:not(:disabled) { border-color: var(--ink); color: #fff; --thread: #fff; }
+/* 주요 버튼(다음으로 가는 버튼)은 땀 실만 파랗게 구분해요. 면은 다른 버튼처럼 비어 있어요 */
+.btn.primary { --thread: var(--chip-blue); --weft: var(--chip-periwinkle); }
 
 .btn:disabled {
   cursor: default; color: var(--muted); border-color: color-mix(in srgb, var(--warp-here) 70%, transparent);
@@ -281,35 +273,43 @@ kbd { font: 600 12px/1 var(--ui); padding: 3px 6px; border: 1px solid var(--warp
 .btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ground), inset 0 0 0 5px var(--chip-teal); }
 @media (prefers-reduced-motion: reduce) { .btn, .btn .stitch .sewn { transition: none; } }
 
-/* 시작 버튼: 평소엔 실(테두리·땀·글자)만. 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와 면이 차요
+/* 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와 면이 차요 (모든 버튼)
    - 줄마다 북이 지나가는 방향이 번갈아 바뀌어요 (왼→오, 오→왼)
    - 줄 안에는 날실 위·아래로 지나간 자국(밝고 어두운 마디)이 줄마다 엇갈려 있어 평직처럼 보여요
-   - 내리면 맨 윗줄부터 거꾸로 풀려요 */
-.btn.idle-start { isolation: isolate; background: color-mix(in srgb, var(--ground) 82%, transparent); backdrop-filter: blur(4px); color: var(--ink); --thread: var(--ink); }   /* 면은 바탕색만: 떠다니는 띠가 글자를 가리지 않게 */
-.idle-start .weft { position: absolute; inset: 0; z-index: -1; display: flex; flex-direction: column-reverse; pointer-events: none; }
-.idle-start .weft i {
-  --cell: 14px;
+   - 내리면 맨 윗줄부터 거꾸로 풀려요
+   - 씨실 색 --weft: 안쪽 버튼은 연한 칩 색(글자는 남색 그대로), 시작 버튼만 남색(글자가 흰색으로) */
+.btn { isolation: isolate; --weft: var(--chip-lilac); --knot: color-mix(in srgb, #fff 35%, var(--weft)); --cell: 10px; }
+.btn .weft { position: absolute; inset: 0; z-index: -1; display: flex; flex-direction: column-reverse; pointer-events: none; }
+.btn .weft i {
   flex: 1;
   background:
-    repeating-linear-gradient(90deg, transparent 0 var(--cell), color-mix(in srgb, var(--chip-blue) 22%, var(--ink)) var(--cell) calc(var(--cell) * 2)) 0 0 / auto,
-    var(--ink);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, #000 35%, transparent);   /* 줄과 줄 사이 실 결 */
+    repeating-linear-gradient(90deg, transparent 0 var(--cell), var(--knot) var(--cell) calc(var(--cell) * 2)) 0 0 / auto,
+    var(--weft);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 12%, transparent);   /* 줄과 줄 사이 실 결 */
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 240ms cubic-bezier(.55, 0, .25, 1);
-  transition-delay: calc((var(--rows) - 1 - var(--k)) * 28ms);           /* 풀릴 땐 윗줄부터 빠르게 */
+  transition: transform 220ms cubic-bezier(.55, 0, .25, 1);
+  transition-delay: calc((var(--rows) - 1 - var(--k)) * 26ms);           /* 풀릴 땐 윗줄부터 빠르게 */
 }
-.idle-start .weft i:nth-child(even) { transform-origin: right center; background-position: var(--cell) 0, 0 0; }
+.btn .weft i:nth-child(even) { transform-origin: right center; background-position: var(--cell) 0, 0 0; }
+.btn:hover:not(:disabled) .weft i {
+  transform: scaleX(1);
+  transition-delay: calc(var(--k) * 50ms);                                /* 짤 땐 아랫줄부터 한 줄씩 */
+}
+@media (prefers-reduced-motion: reduce) { .btn .weft i { transition: none; } }
+
+/* 시작 버튼: 남색으로 짜이고 글자는 흰색으로 */
+.btn.idle-start {
+  background: color-mix(in srgb, var(--ground) 82%, transparent); backdrop-filter: blur(4px);   /* 떠다니는 띠가 글자를 가리지 않게 */
+  color: var(--ink); --thread: var(--ink);
+  --weft: var(--ink); --knot: color-mix(in srgb, var(--chip-blue) 22%, var(--ink)); --cell: 14px;
+}
+.btn.idle-start .weft i { box-shadow: inset 0 -1px 0 color-mix(in srgb, #000 35%, transparent); }
 .btn.idle-start:hover:not(:disabled) {
-  border-color: var(--ink); color: var(--ground); --thread: var(--chip-sky);
+  color: var(--ground); --thread: var(--chip-sky);
   --hole: color-mix(in srgb, #000 50%, transparent); --shade: color-mix(in srgb, #000 40%, transparent);
   transition: transform 80ms steps(1), color 0s 360ms;   /* 글자 줄(가운데)까지 짜였을 때 글자색이 바뀌어요 */
 }
-.btn.idle-start:hover:not(:disabled) .weft i {
-  transform: scaleX(1);
-  transition-delay: calc(var(--k) * 55ms);                                /* 짤 땐 아랫줄부터 한 줄씩 */
-}
-@media (prefers-reduced-motion: reduce) { .idle-start .weft i { transition: none; } }
 
 /* 확인: 실제로 나오는 영수증을 작게 */
 /* 확인 단계: 제목과 버튼 사이 남는 높이를 영수증 미리보기가 다 써요 */
@@ -1884,12 +1884,12 @@ function stitchButtons() {
     const rect = (cls) => { const r = document.createElementNS(NS, "rect"); r.setAttribute("class", cls); return r; };
     svg.append(rect("hole"), g);
     g.append(rect("shade"), rect("thread"), rect("sheen"));
-    // 시작 버튼: 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와요 (줄마다 북이 지나가는 방향이 바뀌어요)
-    if (b.classList.contains("idle-start")) {
+    // 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와요 (줄마다 북이 지나가는 방향이 바뀌어요)
+    {
       const weft = document.createElement("span");
       weft.className = "weft";
       weft.setAttribute("aria-hidden", "true");
-      const ROWS = 7;
+      const ROWS = b.classList.contains("idle-start") ? 7 : 5;
       for (let k = 0; k < ROWS; k++) {
         const i = document.createElement("i");
         i.style.setProperty("--k", k);
