@@ -80,6 +80,24 @@ function rowsOf(ch) {
   return rows;
 }
 
+// 화면 띠의 글자 한 칸 = 영수증 한 글자를 용지 방향으로 본 모양이에요.
+// 영수증은 글을 옆으로 눕혀 쓰고(글자 윗부분이 오른쪽) 위아래 반전본을 맞댄 뒤 90° 돌려요.
+// 그걸 용지 방향에서 보면: 시계 방향으로 누운 글자 + 그 좌우 반전본이 폭 2칸 띠 안에 나란히 있어요.
+// 칸 길이는 글자 폭(한글 = 1칸). 아래 자리 계산은 renderStrip 을 돌린 결과와 같아요 (단위: 글자 크기 배수)
+const picksFor = (ch) => Math.max(1, Math.round(emWidth(ch) * ROWS));   // 띠에서 글자가 차지하는 올 수
+function cellPlace(ch, look) {
+  const o = look.overlap;
+  if (look.side !== "bottom") return { a: o / 2, b: 1 - o / 2 };
+  const e = 1 - rowsOf(ch) / ROWS;                // 받침 없는 글자는 빈 아래쪽만큼 축 쪽으로 당겨요 (영수증과 같아요)
+  return { a: 1 - o / 2 - e, b: o / 2 + e };
+}
+// 캔버스에 한 칸 그리기. (x0, y0) = 띠 왼쪽 위, s = 글자 크기(px)
+function drawCell(g, ch, look, s, x0, y0) {
+  const p = cellPlace(ch, look);
+  g.save(); g.translate(x0 + (p.a + 1) * s, y0); g.rotate(Math.PI / 2); g.fillText(ch, 0, 0.4 * s); g.restore();
+  g.save(); g.translate(x0 + p.b * s, y0); g.scale(-1, 1); g.rotate(Math.PI / 2); g.fillText(ch, 0, 0.4 * s); g.restore();
+}
+
 const fontsReady = () => document.fonts.load('10px "Geodeup2"').then(() => document.fonts.ready);
 
 // 줄 하나가 용지 폭 방향으로 차지하는 칸 수 (글자 크기 배수). 위빙이면 원본 + 반전본 = 2칸 (겹침 0 기준)

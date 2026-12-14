@@ -61,18 +61,15 @@ const Drift = (() => {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
 
-  // 글자 하나 = 선 글자 + 좌우 반전본 (베틀의 makeChar 와 같은 배치)를 미리 그려 둔 그림
+  // 글자 하나 = 영수증과 같은 모양(누운 글자 + 좌우 반전본, print.js drawCell)을 미리 그려 둔 그림
   function sprite(ch, look, s, color) {
     const c = document.createElement("canvas");
-    c.width = Math.ceil(2 * s * dpr); c.height = Math.ceil(s * dpr);
+    c.width = Math.ceil(2 * s * dpr); c.height = Math.max(1, Math.ceil(emWidth(ch) * s * dpr));
     const g = c.getContext("2d");
     g.scale(dpr, dpr);
     g.font = `${s}px "Geodeup2"`;
     g.fillStyle = color;
-    const o = look.overlap, right = look.side === "bottom";
-    const la = (right ? o / 2 : 1 - o / 2) * s, lb = (right ? 1 - o / 2 : o / 2) * s;
-    g.fillText(ch, la, 0.4 * s);
-    g.save(); g.translate(lb + s, 0); g.scale(-1, 1); g.fillText(ch, 0, 0.4 * s); g.restore();
+    drawCell(g, ch, look, s, 0, 0);
     return c;
   }
 
@@ -129,10 +126,10 @@ const Drift = (() => {
       const reps = Math.max(DRIFT.repeat, Math.ceil(DRIFT.minChars / ([...one].length + 1))) + o.extra;
       const chars = [...Array(reps).fill(one).join(" ")];
       const looks = varyLine(chars.length, rec.w, seededRandom(rec.w.seed));
-      // 글자마다 길 위의 자리: 받침 없는 글자는 반 칸만 차지해요 (베틀과 같은 촘촘한 간격)
+      // 글자마다 길 위의 자리: 글자 폭만큼 (영수증·베틀과 같은 간격)
       let at = 0;
       const cells = chars.map((ch, i) => {
-        const h = (rowsOf(ch) / ROWS) * s;
+        const h = (picksFor(ch) / ROWS) * s;
         const cell = { img: sprite(ch, looks[i], s, colors[j]), at: at + h / 2, h };
         at += h;
         return cell;
@@ -248,7 +245,7 @@ const Drift = (() => {
           ctx.save();
           ctx.translate(p.x + nx * g.off, p.y + ny * g.off);
           ctx.rotate(p.ang + Math.PI / 2);   // 아래쪽이 꼬리 쪽을 향해요
-          ctx.drawImage(c.img, -s, -c.h / 2, 2 * s, s);
+          ctx.drawImage(c.img, -s, -c.h / 2, 2 * s, c.img.height / dpr);
           ctx.restore();
         });
       }

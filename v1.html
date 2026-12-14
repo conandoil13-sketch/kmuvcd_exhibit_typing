@@ -41,7 +41,6 @@
 
         <section class="copy" data-copy="intro">
           <h2 class="lead">한 글자를<br>한 올씩</h2>
-          <p>키를 누를 때마다 실 한 올이 지나가며 글자를 엮습니다. 다 엮은 글은 영수증으로 나오고, 띠 하나는 이곳에 남아 앞사람들의 띠 곁에 쌓입니다.</p>
           <p class="hint">아무 키나 누르면 시작합니다</p>
         </section>
 
@@ -59,13 +58,11 @@
           <h2>원하는 문구를<br>작성하시면<br>디자인 규칙에 맞춰<br>하나의 실로 변환됩니다.</h2>
           <p class="typed" id="typed" aria-live="polite"></p>   <!-- 지금 쓴 글을 보통 글씨로 -->
           <div class="counter"><p><b id="count">0</b> / <span id="max">0</span>자</p></div>
-          <p class="fit-live" id="fit-live" aria-live="polite"></p>
           <p id="notice" class="notice" role="status"></p>
           <div class="actions">
             <button class="btn" data-action="restart">처음으로</button>
             <button class="btn primary" data-action="next" id="to-preview" disabled>다 엮었습니다</button>
           </div>
-          <p class="hint"><kbd>Enter</kbd> 를 눌러도 넘어갑니다</p>
         </section>
 
         <!-- ▢ 추가 UX 자리 B : 출력 전 -->
@@ -88,12 +85,10 @@
             <button class="btn" data-action="back">고쳐 쓰기</button>
             <button class="btn primary" data-action="print">출력하기</button>
           </div>
-          <p class="hint"><kbd>Enter</kbd> 출력하기 · <kbd>Backspace</kbd> 고쳐 쓰기</p>
         </section>
 
         <section class="copy" data-copy="printing">
           <h2>띠가 영수증으로<br>나오고 있습니다</h2>
-          <p>다 나오면 방금 엮은 띠가 앞사람들의 띠 곁으로 옮겨 갑니다.</p>
         </section>
 
         <!-- ▢ 추가 UX 자리 C : 출력 후 -->
@@ -107,7 +102,7 @@
 
         <section class="copy" data-copy="done">
           <h2>영수증을<br>가져가세요</h2>
-          <p>엮은 띠는 이곳에 남아 다음 사람의 띠와 이어집니다. <span id="done-count">0</span>초 뒤에 처음 화면으로 돌아갑니다.</p>
+          <p><span id="done-count">0</span>초 뒤 처음 화면으로 돌아갑니다.</p>
           <div class="actions">
             <button class="btn" data-action="restart">처음으로</button>
           </div>

@@ -143,6 +143,7 @@ function syncText(t) {
 
   // 쓰는 동안 영수증 길이를 알려주고, 최대 길이를 넘으면 글자가 줄어든다고 알려줘요
   const live = $("#fit-live");
+  if (!live) return;   // 길이 안내는 지금 뺐어요
   if (n === 0) { live.textContent = ""; live.classList.remove("shrink"); return; }
   const fit = planStrip(t);
   live.textContent = fitLiveMessage(fit);

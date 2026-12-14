@@ -2,8 +2,7 @@
    베틀: 키를 칠 때마다 글자가 실 한 올씩 엮여요 (친구 버전 typing 2/weave.js 에서 옮겨 왔어요)
    - 한 사람 = 세로 띠 하나. 첫 글자가 맨 위, 새 글자는 그 아래에 놓여요.
    - 친 글은 먼저 밑그림으로 놓이고, 키를 칠 때마다 서체 픽셀 한 줄(한 올)이 위에서부터 짜여요. 북(커서)은 올마다 좌우를 번갈아 지나가요.
-   - 한 올 = 서체 모듈 한 줄(1/6em). 받침 있는 글자는 6올, 받침 없는 글자·공백은 위 절반만 쓰니 3올이에요.
-     띠에서도 글자가 차지하는 만큼만 내려가서, 받침 없는 글자 뒤가 비어 보이지 않아요 (영수증 출력 간격은 그대로)
+   - 글자 모양은 영수증과 같아요: 시계 방향으로 누운 글자 + 좌우 반전본. 한 올 = 1/6em, 한글 한 글자 = 6올
    - Backspace: 마지막 글자를 지우고, 그 글자의 올은 마지막 올부터 거꾸로 풀려요.
    - 다 쓰면(확인 단계) 남은 올을 북이 자동으로 다 짜 넣고, 출력하면 띠가 아래로 빠졌다가 왼쪽 앞사람들 곁에 내려앉아요.
    - 띠의 글자 모양(겹침·맞대는 방향)은 영수증과 같은 난수(weave)를 써요. 화면에 짜인 띠 = 출력되는 영수증이에요.
@@ -67,16 +66,16 @@ const Loom = (() => {
   }
   addEventListener("resize", layout);
 
-  /* ---------- 글자 (선 글자 + 좌우 반전본) ---------- */
-  // 영수증의 위/아래 맞대기를 세로 띠에서는 오른쪽/왼쪽 맞대기로: bottom → 반전본이 오른쪽, top → 왼쪽
+  /* ---------- 글자 (영수증과 같은 모양: 누운 글자 + 좌우 반전본) ---------- */
+  // 자리 계산은 print.js 의 cellPlace (영수증을 용지 방향으로 본 모양)
   function makeChar(ch, look) {
     const el = document.createElement("span");
     el.className = "st";
-    el.style.height = rowsOf(ch) / PER + "em";
-    const o = look.overlap;
-    const right = look.side === "bottom";
-    el.style.setProperty("--la", (right ? o / 2 : 1 - o / 2) + "em");
-    el.style.setProperty("--lb", (right ? 1 - o / 2 : o / 2) + "em");
+    el.style.height = picksFor(ch) / PER + "em";
+    const p = cellPlace(ch, look);
+    el.style.setProperty("--la", p.a + "em");
+    el.style.setProperty("--lb", p.b + "em");
+    el.style.setProperty("--adv", emWidth(ch) + "em");
     const a = document.createElement("i"), b = document.createElement("i");
     a.className = "a"; b.className = "b";
     a.textContent = b.textContent = ch;
@@ -95,7 +94,7 @@ const Loom = (() => {
   let wovenText = "";     // 짜인 층이 그리는 글. 지운 글자는 올이 다 풀릴 때까지 여기 남아요
   let target = 0;         // 짜야 할 올 수
   let shownW = 0;         // 화면에 짜인 올 수
-  const picksOf = (t) => [...t].reduce((n, ch) => n + rowsOf(ch), 0);
+  const picksOf = (t) => [...t].reduce((n, ch) => n + picksFor(ch), 0);
   const totalPicks = () => picksOf(text);
   const emOf = (k) => k / PER;                    // 위에서 k올까지의 깊이 (em)
   const emLen = (t) => picksOf(t) / PER;          // 글 전체 길이 (em)
@@ -119,7 +118,7 @@ const Loom = (() => {
       const sp = document.createElement("span");
       sp.textContent = ch;
       sp.style.top = (emOf(at) + 0.25 - 0.13) * F + "px";   // 글자 위 절반(초성·중성) 높이에 맞춰요
-      at += rowsOf(ch);
+      at += picksFor(ch);
       return sp;
     }));
     shuttle.style.width = shuttleLen() + "px";
@@ -241,7 +240,7 @@ const Loom = (() => {
     const chars = [...text];
     renderPlain();
     if (!chars.length) return;
-    const last = rowsOf(chars[chars.length - 1]);
+    const last = picksFor(chars[chars.length - 1]);
     const base = totalPicks() - last;             // 마지막 글자가 시작하는 올
     if (shownW < base) { shownW = base; applyClip(); }
     target = Math.min(Math.max(target, base) + 1, base + last);

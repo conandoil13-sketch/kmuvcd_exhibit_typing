@@ -143,6 +143,7 @@ function syncText(t) {
 
   // 쓰는 동안 영수증 길이를 알려주고, 최대 길이를 넘으면 글자가 줄어든다고 알려줘요
   const live = $("#fit-live");
+  if (!live) return;   // 길이 안내는 지금 뺐어요
   if (n === 0) { live.textContent = ""; live.classList.remove("shrink"); return; }
   const fit = planStrip(t);
   live.textContent = fitLiveMessage(fit);
@@ -293,6 +294,20 @@ function stitchButtons() {
     const rect = (cls) => { const r = document.createElementNS(NS, "rect"); r.setAttribute("class", cls); return r; };
     svg.append(rect("hole"), g);
     g.append(rect("shade"), rect("thread"), rect("sheen"));
+    // 시작 버튼: 올리면 아래에서부터 씨실이 한 줄씩 짜여 올라와요 (줄마다 북이 지나가는 방향이 바뀌어요)
+    if (b.classList.contains("idle-start")) {
+      const weft = document.createElement("span");
+      weft.className = "weft";
+      weft.setAttribute("aria-hidden", "true");
+      const ROWS = 7;
+      for (let k = 0; k < ROWS; k++) {
+        const i = document.createElement("i");
+        i.style.setProperty("--k", k);
+        weft.append(i);
+      }
+      weft.style.setProperty("--rows", ROWS);
+      b.prepend(weft);
+    }
     b.append(svg);
   }
 }
